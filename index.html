@@ -99,18 +99,20 @@
             scanner.stop().then(function() {
               started = false;
 
-              if (window.opener) {
-                window.opener.postMessage({
-                  type: "DELTAKLIN_QR_RESULT",
-                  receiptNo: receiptNo
-                }, "*");
+const message = {
+  type: "DELTAKLIN_QR",
+  receiptNo: receiptNo
+};
 
-                status.textContent =
-                  "Nomor nota dikirim ke Deltaklin.";
-              } else {
-                status.textContent =
-                  "Nomor nota: " + receiptNo;
-              }
+if (window.parent && window.parent !== window) {
+  window.parent.postMessage(message, "*");
+  status.textContent = "Nomor nota dikirim ke Deltaklin.";
+} else if (window.opener) {
+  window.opener.postMessage(message, "*");
+  status.textContent = "Nomor nota dikirim ke Deltaklin.";
+} else {
+  status.textContent = "Nomor nota: " + receiptNo;
+}
             });
           },
           function() {}
