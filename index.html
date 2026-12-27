@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deltaklin QR Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #F5F9FD;
+      color: #244765;
+      padding: 20px;
+      text-align: center;
+    }
+    .box {
+      max-width: 480px;
+      margin: 20px auto;
+      padding: 20px;
+      background: white;
+      border-radius: 16px;
+    }
+    h2 { color: #244765; }
+    #reader {
+      width: 100%;
+      margin: 20px auto;
+    }
+    button {
+      padding: 14px;
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      background: #0077B6;
+      color: white;
+      font-size: 16px;
+      margin-top: 12px;
+    }
+    #status {
+      font-size: 14px;
+      margin: 15px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Deltaklin Laundry</h2>
+    <p>Pemindai QR Nota Produksi</p>
+    <div id="reader"></div>
+    <p id="status">Menyiapkan kamera...</p>
+    <button onclick="startScanner()">Buka Kamera</button>
+    <button onclick="stopScanner()">Tutup Kamera</button>
+  </div>
+
+  <script>
+    let scanner = null;
+    let started = false;
+    let processing = false;
+
+    function extractReceipt(value) {
+      try {
+        if (value.startsWith("http")) {
+          const url = new URL(value);
+          return url.pathname.split("/")
+            .filter(Boolean).pop();
+        }
+      } catch (e) {}
+
+      return value.trim();
+    }
+
+    async function startScanner() {
+      const status = document.getElementById("status");
+
+      if (started) return;
+
+      try {
+        if (!scanner) {
+          scanner = new Html5Qrcode("reader");
+        }
+
+        status.textContent = "Meminta akses kamera...";
+
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 220, height: 220 }
+          },
+          function(decodedText) {
+            if (processing) return;
+            processing = true;
+
+            const receiptNo = extractReceipt(decodedText);
+
+            status.textContent =
+              "QR terbaca: " + receiptNo;
+
+            scanner.stop().then(function() {
+              started = false;
+
+              if (window.opener) {
+                window.opener.postMessage({
+                  type: "DELTAKLIN_QR_RESULT",
+                  receiptNo: receiptNo
+                }, "*");
+
+                status.textContent =
+                  "Nomor nota dikirim ke Deltaklin.";
+              } else {
+                status.textContent =
+                  "Nomor nota: " + receiptNo;
+              }
+            });
+          },
+          function() {}
+        );
+
+        started = true;
+        status.textContent =
+          "Kamera aktif. Arahkan ke QR nota.";
+
+      } catch (error) {
+        status.textContent =
+          "Kamera gagal dibuka: " + String(error);
+      }
+    }
+
+    async function stopScanner() {
+      if (scanner && started) {
+        await scanner.stop();
+        started = false;
+        processing = false;
+      }
+
+      document.getElementById("status").textContent =
+        "Kamera ditutup.";
+    }
+  </script>
+</body>
+</html>
