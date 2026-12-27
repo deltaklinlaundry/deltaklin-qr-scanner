@@ -1,0 +1,1 @@
+# deltaklin-qr-scanner
