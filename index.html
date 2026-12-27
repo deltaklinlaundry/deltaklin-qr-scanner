@@ -110,6 +110,11 @@ if (window.parent && window.parent !== window) {
 } else if (window.opener) {
   window.opener.postMessage(message, "*");
   status.textContent = "Nomor nota dikirim ke Deltaklin.";
+
+  setTimeout(function() {
+    window.opener.focus();
+    window.close();
+  }, 700);
 } else {
   status.textContent = "Nomor nota: " + receiptNo;
 }
